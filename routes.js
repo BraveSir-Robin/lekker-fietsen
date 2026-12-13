@@ -2,26 +2,19 @@
 //  DE ROUTES – hier voeg je filmpjes toe of haal je ze weg.
 //  Per filmpje: een naam, een korte zin en de YouTube-link.
 //  De foto op de tegel wordt automatisch van YouTube gehaald.
+//  Kies lange, doorlopende ritten gefilmd vanaf de fiets.
 // ============================================================
 const ROUTES = [
   {
-    groep: "Twente en de eigen streek",
-    ritten: [
-      { naam: "Hart van Twente", zin: "Boerderijen, houtwallen en beekdalen in Dinkelland", link: "https://www.youtube.com/watch?v=UrHWimFEXWs" },
-      { naam: "Langs de Regge", zin: "Van Enter naar Rijssen en Nijverdal", link: "https://www.youtube.com/watch?v=GRgGJkbZvbk" },
-      { naam: "Naar Ootmarsum", zin: "Door bos en heide in het Springendal", link: "https://www.youtube.com/watch?v=DjkEVDwbe3s" },
-      { naam: "Noordoost-Twente", zin: "Heide, akkers en het Springendal", link: "https://www.youtube.com/watch?v=56e1uA-d6Oo" },
-      { naam: "Bij Enter en de Regge", zin: "Knooppunten en een fietspont", link: "https://www.youtube.com/watch?v=zfJ8Jk_3ITI" },
-      { naam: "Langs de Vecht bij Ommen", zin: "Langs de Overijsselse Vecht, Dalfsen en Ommen", link: "https://www.youtube.com/watch?v=hfgOxKKBiUw" },
-    ],
-  },
-  {
     groep: "Nederland",
     ritten: [
+      { naam: "Langs de IJssel", zin: "Van Deventer naar Zwolle en terug", link: "https://www.youtube.com/watch?v=u7RNURzAi_A" },
+      { naam: "Giethoorn", zin: "Langs grachtjes en bruggetjes", link: "https://www.youtube.com/watch?v=U5KkfNEK7A8" },
       { naam: "Molens van Kinderdijk", zin: "Door de polder naar de molens", link: "https://www.youtube.com/watch?v=y1dUs4xiNBg" },
-      { naam: "De Hoge Veluwe", zin: "Bos, heide en zandverstuivingen", link: "https://www.youtube.com/watch?v=CqPiq_gajgo" },
-      { naam: "Duinen van Noord-Holland", zin: "Strand, duinen en oud bos", link: "https://www.youtube.com/watch?v=d1cIGjTN6vs" },
-      { naam: "De Vechtstreek", zin: "Langs de Vecht van Loenen naar Utrecht", link: "https://www.youtube.com/watch?v=34H2Ko2L_BE" },
+      { naam: "Langs de Vecht", zin: "Van Loenen naar Utrecht", link: "https://www.youtube.com/watch?v=34H2Ko2L_BE" },
+      { naam: "Langs de Vecht naar Breukelen", zin: "Van Utrecht via Maarssen naar Breukelen", link: "https://www.youtube.com/watch?v=dT7WBhcvKjE" },
+      { naam: "Rondje Posbank", zin: "Door de bossen van de Veluwezoom", link: "https://www.youtube.com/watch?v=WJEOsxipBWo" },
+      { naam: "Heuvels van Zuid-Limburg", zin: "Over de Limburgse heuvels naar het Drielandenpunt", link: "https://www.youtube.com/watch?v=Oix_GcbbLsQ" },
     ],
   },
   {
