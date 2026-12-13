@@ -16,21 +16,35 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--achter); color: var(--tekst);
     font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
-  header { padding: calc(24px + env(safe-area-inset-top)) 32px 8px; display: flex; align-items: center; gap: 24px; }
-  .logo { width: 110px; height: 110px; border-radius: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.2); flex: none; }
-  h1 { font-size: 44px; margin: 0; }
-  header p { font-size: 24px; margin: 8px 0 0; color: #555; }
-  h2 { font-size: 30px; margin: 32px 32px 12px; color: var(--groen); }
+  header { position: relative; overflow: hidden; min-height: 230px;
+    padding: calc(28px + env(safe-area-inset-top)) 32px 70px; display: flex; align-items: center; gap: 24px;
+    background: radial-gradient(circle at 88% 28%, #fff4c2 0 44px, rgba(255,240,180,.55) 45px, rgba(255,240,180,0) 110px),
+      linear-gradient(#bfe3f5, #e3f2f8 70%); }
+  header .landschap { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 120px; }
+  header > :not(.landschap) { position: relative; }
+  .logo { width: 110px; height: 110px; border-radius: 24px; box-shadow: 0 3px 10px rgba(0,0,0,.2); flex: none; }
+  .merk { font-size: 20px; font-weight: 700; color: #2e6b3a; margin: 0 0 2px; }
+  h1 { font-size: 46px; margin: 0; color: #17324a; }
+  header p.vraag { font-size: 26px; margin: 6px 0 0; color: #2b4256; }
+  section { padding: 8px 0 32px; }
+  section:nth-of-type(1) { background: #eef5e9; --kop: #2e6b3a; }
+  section:nth-of-type(2) { background: #e8f1f7; --kop: #23597d; }
+  section:nth-of-type(3) { background: #f6efe5; --kop: #8a5a24; }
+  section:nth-of-type(4) { background: #efece7; --kop: #5d5348; }
+  h2 { font-size: 32px; margin: 0; padding: 24px 32px 14px; color: var(--kop); }
   .tegels { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px; padding: 0 32px; }
+    gap: 22px; padding: 0 32px; }
   .tegel { border: 0; padding: 0; text-align: left; background: #fff; border-radius: 18px;
-    overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; font: inherit; color: inherit;
+    overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,.12); cursor: pointer; font: inherit; color: inherit;
     display: flex; flex-direction: column; justify-content: flex-start; }
   .tegel:active { transform: scale(.98); }
-  .tegel img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #ccc; }
-  .tegel .naam { font-size: 26px; font-weight: 700; padding: 14px 16px 2px; }
-  .tegel .zin { font-size: 19px; color: #555; padding: 0 16px 16px; }
-  footer { height: 60px; }
+  .tegel .foto { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #ccc; }
+  .tegel img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tegel .duur { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.72); color: #fff;
+    font-size: 19px; font-weight: 700; padding: 5px 12px; border-radius: 10px; }
+  .tegel .naam { font-size: 27px; font-weight: 700; padding: 14px 16px 4px; }
+  .tegel .zin { font-size: 21px; line-height: 1.3; color: #333; padding: 0 16px 18px; }
+  footer { height: 0; }
 
   #speler { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 10; }
   #speler.open { display: flex; }
@@ -79,10 +93,27 @@
 </head>
 <body>
 <header>
+  <svg class="landschap" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 70 C 200 55, 400 60, 600 64 S 1000 58, 1200 62 L1200 120 L0 120 Z" fill="#a9d18e"/>
+    <path d="M0 84 C 250 76, 500 80, 760 82 S 1050 78, 1200 80 L1200 120 L0 120 Z" fill="#8cc06e"/>
+    <path d="M0 98 L1200 92 L1200 120 L0 120 Z" fill="#76b05a"/>
+    <path d="M0 108 L1200 104" stroke="#5f9ec8" stroke-width="5" opacity=".7"/>
+    <g fill="#c96f4a"><rect x="1100" y="52" width="28" height="18"/><path d="M1096 53 L1114 40 L1132 53 Z" fill="#8a4a35"/></g>
+    <g transform="translate(940 22)">
+      <path d="M-9 48 L-6 14 L6 14 L9 48 Z" fill="#5b5048"/>
+      <path d="M-7 15 L0 5 L7 15 Z" fill="#3f3732"/>
+      <g stroke="#f4efe6" stroke-width="3.5" stroke-linecap="round" transform="translate(0 12)">
+        <line x1="0" y1="0" x2="0" y2="-30"/><line x1="0" y1="0" x2="0" y2="30"/>
+        <line x1="0" y1="0" x2="-30" y2="0"/><line x1="0" y1="0" x2="30" y2="0"/>
+      </g>
+    </g>
+    <g fill="#4f7d3a"><circle cx="420" cy="60" r="11"/><circle cx="436" cy="63" r="8"/><circle cx="760" cy="66" r="9"/></g>
+  </svg>
   <img class="logo" src="icoon.png" alt="">
   <div>
-    <h1>Trap'n Jan!</h1>
-    <p>Waar gaan we vandaag fietsen? Tik op een plaatje.</p>
+    <p class="merk">Trap'n Jan!</p>
+    <h1 id="groet">Hallo Jan!</h1>
+    <p class="vraag">Waar fietsen we vandaag heen?</p>
   </div>
 </header>
 <main id="lijst"></main>
@@ -115,35 +146,59 @@
   }
 
   // Filmpjes die niet (meer) werken worden onthouden en niet meer getoond.
-  const kapot = (() => { try { return JSON.parse(localStorage.getItem("kapot") || "{}"); } catch (e) { return {}; } })();
-  function markeerKapot(id) {
-    kapot[id] = true;
-    try { localStorage.setItem("kapot", JSON.stringify(kapot)); } catch (e) {}
-    document.querySelectorAll(`[data-id="${id}"]`).forEach(t => t.remove());
+  // Alleen filmpjes die echt van YouTube verwijderd zijn, worden onthouden en verborgen.
+  const verwijderd = (() => { try { localStorage.removeItem("kapot"); return JSON.parse(localStorage.getItem("verwijderd") || "{}"); } catch (e) { return {}; } })();
+  function markeerVerwijderd(id) {
+    verwijderd[id] = true;
+    try { localStorage.setItem("verwijderd", JSON.stringify(verwijderd)); } catch (e) {}
+    document.querySelectorAll(`.tegel[data-id="${id}"]`).forEach(t => t.remove());
+  }
+
+  // Begroeting die past bij het tijdstip
+  const uur = new Date().getHours();
+  document.getElementById("groet").textContent =
+    (uur < 6 ? "Goedenacht" : uur < 12 ? "Goedemorgen" : uur < 18 ? "Goedemiddag" : "Goedenavond") + " Jan!";
+
+  function duurTekst(min) {
+    if (!min) return "";
+    min = Math.max(5, Math.round(min / 5) * 5);
+    if (min < 60) return `${min} min`;
+    const u = Math.floor(min / 60), m = min % 60;
+    return m ? `${u} uur ${m} min` : `${u} uur`;
   }
 
   const lijst = document.getElementById("lijst");
   for (const groep of ROUTES) {
+    const sectie = document.createElement("section");
     const h = document.createElement("h2");
     h.textContent = groep.groep;
     const tegels = document.createElement("div");
     tegels.className = "tegels";
     for (const rit of groep.ritten) {
       const id = videoId(rit.link);
-      if (!id || kapot[id]) continue;
+      if (!id || verwijderd[id]) continue;
       const b = document.createElement("button");
       b.className = "tegel";
       b.dataset.id = id;
-      b.innerHTML = `<img loading="lazy" alt=""><div class="naam"></div><div class="zin"></div>`;
+      b.innerHTML = `<div class="foto"><img loading="lazy" alt=""></div><div class="naam"></div><div class="zin"></div>`;
       const img = b.querySelector("img");
-      img.onload = () => { if (img.naturalWidth === 120) markeerKapot(id); };
-      img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+      // Een plaatje van 120 pixels breed betekent: dit filmpje bestaat niet meer
+      img.onload = () => { if (img.naturalWidth === 120) markeerVerwijderd(id); };
+      img.src = `https://i.ytimg.com/vi/${id}/${rit.beeld || "hqdefault"}.jpg`;
+      if (rit.zoom) img.style.transform = `scale(${rit.zoom})`;
+      if (rit.uitsnede === "onder") img.style.transformOrigin = "50% 100%";
+      if (rit.duur) {
+        const d = document.createElement("div");
+        d.className = "duur"; d.textContent = duurTekst(rit.duur);
+        b.querySelector(".foto").appendChild(d);
+      }
       b.querySelector(".naam").textContent = rit.naam;
       b.querySelector(".zin").textContent = rit.zin || "";
       b.addEventListener("click", () => start(rit, id));
       tegels.appendChild(b);
     }
-    lijst.append(h, tegels);
+    sectie.append(h, tegels);
+    lijst.append(sectie);
   }
 
   const speler = document.getElementById("speler");
@@ -265,8 +320,8 @@
 
   function fout(id, code) {
     clearTimeout(klaarTimer); spoel.hidden = true;
-    // 100 = verwijderd, 101/150/153 = mag niet buiten YouTube afgespeeld worden
-    if ([100, 101, 150, 153].includes(code)) markeerKapot(id);
+    // 100 = verwijderd: dan de tegel voortaan verbergen. Andere fouten kunnen tijdelijk zijn.
+    if (code === 100) markeerVerwijderd(id);
     scherm.innerHTML = `<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.<br><br>
       <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" style="color:#bbb;font-size:22px">Of open het in YouTube</a></div>`;
   }
