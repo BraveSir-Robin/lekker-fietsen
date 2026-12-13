@@ -31,7 +31,6 @@ const ROUTES = [
     groep: "Steden",
     ritten: [
       { naam: "Amsterdam", zin: "Langs de grachten in de zomer", link: "https://www.youtube.com/watch?v=kLskpoOz_W8" },
-      { naam: "Stavanger, Noorwegen", zin: "Door een Noorse havenstad", link: "https://www.youtube.com/watch?v=8FaBAopGLpY" },
     ],
   },
   {

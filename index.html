@@ -42,6 +42,16 @@
   #youtube { font-size: 18px; color: #bbb; }
   #scherm { flex: 1; position: relative; }
   #scherm iframe, #scherm #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #pauze { font-size: 28px; font-weight: 700; padding: 14px 30px; border-radius: 14px; border: 0;
+    background: #2e6b3a; color: #fff; }
+  #pauze.verder { background: #fff; color: #000; }
+  /* Laag over het filmpje: vangt tikken op en verbergt het laden en de knoppen van YouTube */
+  #laag { position: absolute; inset: 0; z-index: 2; }
+  #laag.dicht { background: #000 center / cover no-repeat; }
+  #laag .tekst { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.65); color: #fff; font-size: 34px; padding: 24px 40px; border-radius: 20px;
+    text-align: center; border: 0; font-family: inherit; }
+  #laag:not(.dicht) .tekst { display: none; }
   .melding { color: #fff; font-size: 32px; text-align: center; padding: 15vh 32px; line-height: 1.5; }
 </style>
 </head>
@@ -60,6 +70,7 @@
   <div class="balk">
     <button id="terug">◀ Terug</button>
     <div id="titel"></div>
+    <button id="pauze" hidden>⏸ Pauze</button>
     <a id="youtube" target="_blank" rel="noopener">Werkt het niet? Open in YouTube</a>
   </div>
   <div id="scherm"></div>
@@ -109,19 +120,42 @@
   const scherm = document.getElementById("scherm");
   let wakeLock = null;
 
+  let speler_yt = null, klaarTimer = null;
+  const pauzeKnop = document.getElementById("pauze");
+
+  // Toon of verberg de laag over het filmpje (met foto en tekst)
+  function laag(tekst, knop) {
+    const l = document.getElementById("laag");
+    if (!l) return;
+    l.classList.toggle("dicht", !!tekst);
+    l.innerHTML = tekst ? (knop ? `<button class="tekst">${tekst}</button>` : `<div class="tekst">${tekst}</div>`) : "";
+    if (knop) l.querySelector("button").onclick = () => speler_yt?.playVideo();
+  }
+
   async function start(rit, id) {
     document.getElementById("titel").textContent = rit.naam;
     document.getElementById("youtube").href = `https://www.youtube.com/watch?v=${id}`;
-    scherm.innerHTML = '<div id="yt"></div>';
+    scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
+    document.getElementById("laag").style.backgroundImage = `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`;
+    laag("De rit wordt geladen…");
     speler.classList.add("open");
     history.pushState({ speler: true }, "");
     if (window.YT && YT.Player) {
-      new YT.Player("yt", {
+      speler_yt = new YT.Player("yt", {
         videoId: id,
         host: "https://www.youtube-nocookie.com",
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
-        events: { onError: e => fout(id, e.data) },
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
+                      iv_load_policy: 3, modestbranding: 1 },
+        events: {
+          onReady: e => e.target.playVideo(),
+          onStateChange: e => status(e.data),
+          onError: e => fout(id, e.data),
+        },
       });
+      // Start het niet vanzelf (iPad laat dat soms niet toe)? Dan een grote startknop.
+      klaarTimer = setTimeout(() => {
+        if (speler_yt?.getPlayerState?.() !== 1) laag("▶ Tik hier om te starten", true);
+      }, 8000);
     } else {
       scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
         src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
@@ -129,13 +163,37 @@
     try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
   }
 
+  function status(s) {
+    clearTimeout(klaarTimer);
+    if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
+      pauzeKnop.hidden = false;
+      pauzeKnop.textContent = "⏸ Pauze"; pauzeKnop.classList.remove("verder");
+      klaarTimer = setTimeout(() => laag(""), 2500);
+    } else if (s === 2) {     // gepauzeerd
+      pauzeKnop.textContent = "▶ Verder"; pauzeKnop.classList.add("verder");
+      laag("Even pauze", false);
+    } else if (s === 0) {     // afgelopen
+      pauzeKnop.hidden = true;
+      laag("De rit is klaar. Goed gedaan, Jan!");
+    }
+  }
+
+  pauzeKnop.addEventListener("click", () => {
+    if (!speler_yt) return;
+    speler_yt.getPlayerState() === 1 ? speler_yt.pauseVideo() : speler_yt.playVideo();
+  });
+
   function fout(id, code) {
+    clearTimeout(klaarTimer); pauzeKnop.hidden = true;
     // 100 = verwijderd, 101/150/153 = mag niet buiten YouTube afgespeeld worden
     if ([100, 101, 150, 153].includes(code)) markeerKapot(id);
     scherm.innerHTML = '<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.</div>';
   }
 
   function stop() {
+    clearTimeout(klaarTimer);
+    try { speler_yt?.destroy(); } catch (e) {}
+    speler_yt = null; pauzeKnop.hidden = true;
     scherm.innerHTML = "";
     speler.classList.remove("open");
     wakeLock?.release?.(); wakeLock = null;
