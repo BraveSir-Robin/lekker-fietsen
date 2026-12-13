@@ -41,7 +41,8 @@
   #titel { color: #fff; font-size: 26px; flex: 1; }
   #youtube { font-size: 18px; color: #bbb; }
   #scherm { flex: 1; position: relative; }
-  #scherm iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #scherm iframe, #scherm #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .melding { color: #fff; font-size: 32px; text-align: center; padding: 15vh 32px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -64,11 +65,20 @@
   <div id="scherm"></div>
 </div>
 
+<script src="https://www.youtube.com/iframe_api"></script>
 <script src="routes.js"></script>
 <script>
   function videoId(link) {
     const m = link.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
     return m ? m[1] : null;
+  }
+
+  // Filmpjes die niet (meer) werken worden onthouden en niet meer getoond.
+  const kapot = (() => { try { return JSON.parse(localStorage.getItem("kapot") || "{}"); } catch (e) { return {}; } })();
+  function markeerKapot(id) {
+    kapot[id] = true;
+    try { localStorage.setItem("kapot", JSON.stringify(kapot)); } catch (e) {}
+    document.querySelectorAll(`[data-id="${id}"]`).forEach(t => t.remove());
   }
 
   const lijst = document.getElementById("lijst");
@@ -79,11 +89,14 @@
     tegels.className = "tegels";
     for (const rit of groep.ritten) {
       const id = videoId(rit.link);
-      if (!id) continue;
+      if (!id || kapot[id]) continue;
       const b = document.createElement("button");
       b.className = "tegel";
+      b.dataset.id = id;
       b.innerHTML = `<img loading="lazy" alt=""><div class="naam"></div><div class="zin"></div>`;
-      b.querySelector("img").src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+      const img = b.querySelector("img");
+      img.onload = () => { if (img.naturalWidth === 120) markeerKapot(id); };
+      img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
       b.querySelector(".naam").textContent = rit.naam;
       b.querySelector(".zin").textContent = rit.zin || "";
       b.addEventListener("click", () => start(rit, id));
@@ -99,11 +112,27 @@
   async function start(rit, id) {
     document.getElementById("titel").textContent = rit.naam;
     document.getElementById("youtube").href = `https://www.youtube.com/watch?v=${id}`;
-    scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
-      src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
+    scherm.innerHTML = '<div id="yt"></div>';
     speler.classList.add("open");
     history.pushState({ speler: true }, "");
+    if (window.YT && YT.Player) {
+      new YT.Player("yt", {
+        videoId: id,
+        host: "https://www.youtube-nocookie.com",
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+        events: { onError: e => fout(id, e.data) },
+      });
+    } else {
+      scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
+        src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
+    }
     try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
+  }
+
+  function fout(id, code) {
+    // 100 = verwijderd, 101/150/153 = mag niet buiten YouTube afgespeeld worden
+    if ([100, 101, 150, 153].includes(code)) markeerKapot(id);
+    scherm.innerHTML = '<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.</div>';
   }
 
   function stop() {
