@@ -46,12 +46,29 @@
     background: #2e6b3a; color: #fff; }
   #pauze.verder { background: #fff; color: #000; }
   /* Laag over het filmpje: vangt tikken op en verbergt het laden en de knoppen van YouTube */
-  #laag { position: absolute; inset: 0; z-index: 2; }
-  #laag.dicht { background: #000 var(--foto) center / cover no-repeat; }
-  #laag .tekst { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    background: rgba(0,0,0,.65); color: #fff; font-size: 34px; padding: 24px 40px; border-radius: 20px;
-    text-align: center; border: 0; font-family: inherit; }
-  #laag:not(.dicht) .tekst { display: none; }
+  #laag { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; }
+  #laag.dicht { background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.7)), #000 var(--foto) center / cover no-repeat; }
+  #laag:not(.dicht) > * { display: none; }
+  .kaart { background: rgba(255,255,255,.95); color: #1d1d1d; border-radius: 24px; padding: 32px 40px;
+    max-width: 760px; margin: 24px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .kaart h2 { font-size: 38px; margin: 0 0 6px; color: #2e6b3a; }
+  .kaart .duur { font-size: 22px; color: #555; margin: 0 0 16px; }
+  .kaart .info { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
+  .kaart button { font-size: 32px; font-weight: 700; padding: 18px 44px; border-radius: 16px; border: 0;
+    background: #2e6b3a; color: #fff; font-family: inherit; }
+  .kaart button:disabled { background: #999; }
+  .kaart.klein { text-align: center; }
+  .kaart.klein p { font-size: 30px; margin: 0; }
+  .kaart.klein button { margin-top: 20px; }
+  #spoel { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  #spoel[hidden] { display: none; }
+  #spoel button { font-size: 24px; font-weight: 700; padding: 14px 18px; min-width: 120px; border-radius: 14px;
+    border: 0; background: #333; color: #fff; font-family: inherit; }
+  #spoel button:active { background: #2e6b3a; }
+  #seintje { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); z-index: 3;
+    background: rgba(0,0,0,.75); color: #fff; font-size: 28px; padding: 12px 28px; border-radius: 14px;
+    pointer-events: none; transition: opacity .3s; }
   .melding { color: #fff; font-size: 32px; text-align: center; padding: 15vh 32px; line-height: 1.5; }
 </style>
 </head>
@@ -74,6 +91,14 @@
     <a id="youtube" target="_blank" rel="noopener">Werkt het niet? Open in YouTube</a>
   </div>
   <div id="scherm"></div>
+  <div id="spoel" hidden>
+    <button data-sec="-300">« 5 min</button>
+    <button data-sec="-60">« 1 min</button>
+    <button data-sec="-10">‹ 10 sec</button>
+    <button data-sec="10">10 sec ›</button>
+    <button data-sec="60">1 min »</button>
+    <button data-sec="300">5 min »</button>
+  </div>
 </div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
@@ -123,43 +148,57 @@
   // Veel filmpjes beginnen met een intro (titels, snelle beelden). Die slaan we over.
   // Per route aan te passen met bijvoorbeeld  start: 45  in routes.js.
   const STANDAARD_START = 20;
-  let speler_yt = null, klaarTimer = null;
+  let speler_yt = null, klaarTimer = null, seinTimer = null, huidigeRit = null;
   const pauzeKnop = document.getElementById("pauze");
+  const spoel = document.getElementById("spoel");
 
-  // Toon of verberg de laag over het filmpje (met foto en tekst)
-  function laag(tekst, knop) {
+  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  // De laag over het filmpje. html = inhoud (een kaart), leeg = laag open (filmpje zichtbaar)
+  function laag(html) {
     const l = document.getElementById("laag");
     if (!l) return;
-    l.classList.toggle("dicht", !!tekst);
-    l.innerHTML = tekst ? (knop ? `<button class="tekst">${tekst}</button>` : `<div class="tekst">${tekst}</div>`) : "";
-    if (knop) l.querySelector("button").onclick = () => speler_yt?.playVideo();
+    l.classList.toggle("dicht", !!html);
+    l.innerHTML = html || "";
+    const k = l.querySelector("button[data-doe]");
+    if (k) k.onclick = () => { if (k.dataset.doe === "start") laag(klein("Daar gaan we!")); speler_yt?.playVideo(); };
+  }
+  const klein = (tekst, knop, doe) =>
+    `<div class="kaart klein"><p>${tekst}</p>${knop ? `<button data-doe="${doe}">${knop}</button>` : ""}</div>`;
+
+  function introKaart(rit, duurMin, klaar) {
+    return `<div class="kaart">
+      <h2>${esc(rit.naam)}</h2>
+      <p class="duur">${duurMin ? `Ongeveer ${duurMin} minuten fietsen` : "&nbsp;"}</p>
+      <p class="info">${esc(rit.info || rit.zin || "")}</p>
+      <button data-doe="start" ${klaar ? "" : "disabled"}>${klaar ? "▶ Start de rit" : "Even laden…"}</button>
+    </div>`;
   }
 
   async function start(rit, id) {
+    huidigeRit = rit;
     document.getElementById("titel").textContent = rit.naam;
     document.getElementById("youtube").href = `https://www.youtube.com/watch?v=${id}`;
     scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
     document.getElementById("laag").style.setProperty("--foto", `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`);
-    laag("De rit wordt geladen…");
+    laag(introKaart(rit, null, false));
     speler.classList.add("open");
     history.pushState({ speler: true }, "");
     if (window.YT && YT.Player) {
       speler_yt = new YT.Player("yt", {
         videoId: id,
         host: "https://www.youtube-nocookie.com",
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
-                      start: rit.start ?? STANDAARD_START,
-                      iv_load_policy: 3, modestbranding: 1 },
+        playerVars: { autoplay: 0, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
+                      start: rit.start ?? STANDAARD_START, iv_load_policy: 3, modestbranding: 1 },
         events: {
-          onReady: e => e.target.playVideo(),
+          onReady: e => {
+            const d = e.target.getDuration?.() || 0;
+            laag(introKaart(rit, d > 120 ? Math.round((d - (rit.start ?? STANDAARD_START)) / 60) : null, true));
+          },
           onStateChange: e => status(e.data),
           onError: e => fout(id, e.data),
         },
       });
-      // Start het niet vanzelf (iPad laat dat soms niet toe)? Dan een grote startknop.
-      klaarTimer = setTimeout(() => {
-        if (speler_yt?.getPlayerState?.() !== 1) laag("▶ Tik hier om te starten", true);
-      }, 8000);
     } else {
       scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
         src="https://www.youtube-nocookie.com/embed/${id}?start=${rit.start ?? STANDAARD_START}&autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
@@ -170,15 +209,15 @@
   function status(s) {
     clearTimeout(klaarTimer);
     if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
-      pauzeKnop.hidden = false;
+      pauzeKnop.hidden = false; spoel.hidden = false;
       pauzeKnop.textContent = "❚❚ Pauze"; pauzeKnop.classList.remove("verder");
-      klaarTimer = setTimeout(() => laag(""), 2500);
+      if (document.getElementById("laag")?.classList.contains("dicht")) klaarTimer = setTimeout(() => laag(""), 2500);
     } else if (s === 2) {     // gepauzeerd
       pauzeKnop.textContent = "▶ Verder"; pauzeKnop.classList.add("verder");
-      laag("Even pauze", false);
+      laag(klein("Even pauze", "▶ Verder", "verder"));
     } else if (s === 0) {     // afgelopen
-      pauzeKnop.hidden = true;
-      laag("De rit is klaar. Goed gedaan, Jan!");
+      pauzeKnop.hidden = true; spoel.hidden = true;
+      laag(klein("De rit is klaar. Goed gedaan, Jan!"));
     }
   }
 
@@ -187,8 +226,27 @@
     speler_yt.getPlayerState() === 1 ? speler_yt.pauseVideo() : speler_yt.playVideo();
   });
 
+  // Vooruit en terug spoelen
+  spoel.addEventListener("click", e => {
+    const k = e.target.closest("button");
+    if (!k || !speler_yt?.seekTo) return;
+    const sec = Number(k.dataset.sec);
+    const duur = speler_yt.getDuration() || Infinity;
+    const t = Math.max(0, Math.min(duur - 5, speler_yt.getCurrentTime() + sec));
+    speler_yt.seekTo(t, true);
+    const hoe = Math.abs(sec) >= 60 ? `${Math.abs(sec) / 60} ${Math.abs(sec) === 60 ? "minuut" : "minuten"}` : `${Math.abs(sec)} seconden`;
+    sein(sec > 0 ? `⏩ ${hoe} vooruit` : `⏪ ${hoe} terug`);
+  });
+
+  function sein(tekst) {
+    let el = document.getElementById("seintje");
+    if (!el) { el = document.createElement("div"); el.id = "seintje"; scherm.appendChild(el); }
+    el.textContent = tekst; el.style.opacity = 1;
+    clearTimeout(seinTimer); seinTimer = setTimeout(() => el.style.opacity = 0, 1500);
+  }
+
   function fout(id, code) {
-    clearTimeout(klaarTimer); pauzeKnop.hidden = true;
+    clearTimeout(klaarTimer); pauzeKnop.hidden = true; spoel.hidden = true;
     // 100 = verwijderd, 101/150/153 = mag niet buiten YouTube afgespeeld worden
     if ([100, 101, 150, 153].includes(code)) markeerKapot(id);
     scherm.innerHTML = '<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.</div>';
@@ -197,7 +255,7 @@
   function stop() {
     clearTimeout(klaarTimer);
     try { speler_yt?.destroy(); } catch (e) {}
-    speler_yt = null; pauzeKnop.hidden = true;
+    speler_yt = null; pauzeKnop.hidden = true; spoel.hidden = true;
     scherm.innerHTML = "";
     speler.classList.remove("open");
     wakeLock?.release?.(); wakeLock = null;
