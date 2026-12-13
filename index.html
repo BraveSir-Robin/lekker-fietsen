@@ -26,6 +26,25 @@
   .merk { font-size: 20px; font-weight: 700; color: #2e6b3a; margin: 0 0 2px; }
   h1 { font-size: 46px; margin: 0; color: #17324a; }
   header p.vraag { font-size: 26px; margin: 6px 0 0; color: #2b4256; }
+  /* Verder fietsen: kaart bovenaan */
+  #verder { padding: 22px 32px 6px; background: #eef5e9; }
+  #verder[hidden] { display: none; }
+  .verder { display: flex; width: 100%; border: 0; padding: 0; text-align: left; font: inherit; color: inherit;
+    background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.14);
+    border: 3px solid #2e6b3a; cursor: pointer; }
+  .verder .foto { width: 40%; flex: none; aspect-ratio: 16/9; position: relative; overflow: hidden; background: #ccc; }
+  .verder .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .verder .tekst { padding: 16px 22px; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .verder .label { font-size: 19px; font-weight: 700; color: #2e6b3a; text-transform: none; margin: 0; }
+  .verder .naam { font-size: 30px; font-weight: 700; margin: 2px 0 4px; }
+  .verder .stand { font-size: 21px; color: #333; margin: 0 0 12px; }
+  .verder .knop { align-self: flex-start; font-size: 24px; font-weight: 700; background: #2e6b3a; color: #fff;
+    padding: 12px 26px; border-radius: 14px; }
+  .balkje { height: 10px; background: rgba(0,0,0,.15); border-radius: 5px; overflow: hidden; margin: 0 0 14px; }
+  .balkje div { height: 100%; background: #2e6b3a; }
+  .tegel .gedaan { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(0,0,0,.35); }
+  .tegel .gedaan div { height: 100%; background: #4cc26a; }
+  @media (max-width: 700px) { .verder { flex-direction: column; } .verder .foto { width: 100%; } }
   section { padding: 8px 0 32px; }
   section:nth-of-type(1) { background: #eef5e9; --kop: #2e6b3a; }
   section:nth-of-type(2) { background: #e8f1f7; --kop: #23597d; }
@@ -69,12 +88,14 @@
   #laag:not(.dicht) > * { display: none; }
   .kaart { background: rgba(255,255,255,.95); color: #1d1d1d; border-radius: 24px; padding: 32px 40px;
     max-width: 760px; margin: 24px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
-  .kaart h2 { font-size: 38px; margin: 0 0 6px; color: #2e6b3a; }
+  .kaart h2 { font-size: 38px; margin: 0 0 6px; padding: 0; color: #2e6b3a; }
+  .kaart .knoppen { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
   .kaart .duur { font-size: 22px; color: #555; margin: 0 0 16px; }
   .kaart .info { font-size: 24px; line-height: 1.45; margin: 0 0 24px; }
   .kaart button { font-size: 32px; font-weight: 700; padding: 18px 44px; border-radius: 16px; border: 0;
     background: #2e6b3a; color: #fff; font-family: inherit; }
   .kaart button:disabled { background: #999; }
+  .kaart button.tweede { background: #fff; color: #2e6b3a; border: 3px solid #2e6b3a; font-size: 24px; padding: 15px 26px; }
   .kaart.klein { text-align: center; }
   .kaart.klein p { font-size: 30px; margin: 0; }
   .kaart.klein button { margin-top: 20px; }
@@ -116,6 +137,7 @@
     <p class="vraag">Waar fietsen we vandaag heen?</p>
   </div>
 </header>
+<div id="verder" hidden></div>
 <main id="lijst"></main>
 <footer></footer>
 
@@ -140,6 +162,8 @@
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="routes.js"></script>
 <script>
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
   function videoId(link) {
     const m = link.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
     return m ? m[1] : null;
@@ -167,39 +191,99 @@
     return m ? `${u} uur ${m} min` : `${u} uur`;
   }
 
-  const lijst = document.getElementById("lijst");
-  for (const groep of ROUTES) {
-    const sectie = document.createElement("section");
-    const h = document.createElement("h2");
-    h.textContent = groep.groep;
-    const tegels = document.createElement("div");
-    tegels.className = "tegels";
-    for (const rit of groep.ritten) {
-      const id = videoId(rit.link);
-      if (!id || verwijderd[id]) continue;
-      const b = document.createElement("button");
-      b.className = "tegel";
-      b.dataset.id = id;
-      b.innerHTML = `<div class="foto"><img loading="lazy" alt=""></div><div class="naam"></div><div class="zin"></div>`;
-      const img = b.querySelector("img");
-      // Een plaatje van 120 pixels breed betekent: dit filmpje bestaat niet meer
-      img.onload = () => { if (img.naturalWidth === 120) markeerVerwijderd(id); };
-      img.src = `https://i.ytimg.com/vi/${id}/${rit.beeld || "hqdefault"}.jpg`;
-      if (rit.zoom) img.style.transform = `scale(${rit.zoom})`;
-      if (rit.uitsnede === "onder") img.style.transformOrigin = "50% 100%";
-      if (rit.duur) {
-        const d = document.createElement("div");
-        d.className = "duur"; d.textContent = duurTekst(rit.duur);
-        b.querySelector(".foto").appendChild(d);
-      }
-      b.querySelector(".naam").textContent = rit.naam;
-      b.querySelector(".zin").textContent = rit.zin || "";
-      b.addEventListener("click", () => start(rit, id));
-      tegels.appendChild(b);
-    }
-    sectie.append(h, tegels);
-    lijst.append(sectie);
+  // ---------- Voortgang: hoe ver was Jan in elke rit? (bewaard op deze iPad)
+  function leesVoortgang() { try { return JSON.parse(localStorage.getItem("voortgang") || "{}"); } catch (e) { return {}; } }
+  function bewaarVoortgang(id, t, duur) {
+    if (!id || !(t >= 0)) return;
+    const v = leesVoortgang();
+    if (duur && t > duur - 120) {            // (bijna) uitgefietst: voortgang weg
+      delete v[id];
+      try { if (localStorage.getItem("laatste") === id) localStorage.removeItem("laatste"); } catch (e) {}
+    } else if (t > 60) {                     // pas onthouden na de eerste minuut
+      v[id] = { t: Math.floor(t), duur: Math.floor(duur || 0), wanneer: Date.now() };
+      try { localStorage.setItem("laatste", id); } catch (e) {}
+    } else return;
+    try { localStorage.setItem("voortgang", JSON.stringify(v)); } catch (e) {}
   }
+  function tijdTekst(sec) {
+    const min = Math.max(1, Math.round(sec / 60));
+    if (min < 60) return `${min} min`;
+    const u = Math.floor(min / 60), m = min % 60;
+    return m ? `${u} uur ${m} min` : `${u} uur`;
+  }
+  function vindRit(id) { for (const g of ROUTES) for (const r of g.ritten) if (videoId(r.link) === id) return r; }
+
+  const lijst = document.getElementById("lijst");
+  const verderVak = document.getElementById("verder");
+
+  function tekenLijst() {
+    const v = leesVoortgang();
+    let laatste = null; try { laatste = localStorage.getItem("laatste"); } catch (e) {}
+
+    // Kaart "Verder fietsen" bovenaan
+    const lr = laatste && v[laatste] && !verwijderd[laatste] && vindRit(laatste);
+    verderVak.hidden = !lr;
+    verderVak.innerHTML = "";
+    if (lr) {
+      const p = v[laatste], duur = p.duur || (lr.duur || 0) * 60;
+      const k = document.createElement("button");
+      k.className = "verder";
+      k.innerHTML = `<div class="foto"><img alt=""></div><div class="tekst">
+        <p class="label">Verder fietsen</p><p class="naam"></p><p class="stand"></p>
+        <div class="balkje"><div></div></div><span class="knop"></span></div>`;
+      k.querySelector("img").src = `https://i.ytimg.com/vi/${laatste}/${lr.beeld || "hqdefault"}.jpg`;
+      if (lr.zoom) k.querySelector("img").style.transform = `scale(${lr.zoom})`;
+      k.querySelector(".naam").textContent = lr.naam;
+      k.querySelector(".stand").textContent = duur
+        ? `Je was ${tijdTekst(p.t)} onderweg. Nog ${tijdTekst(duur - p.t)} te gaan.` : `Je was ${tijdTekst(p.t)} onderweg.`;
+      k.querySelector(".balkje div").style.width = duur ? `${Math.min(100, p.t / duur * 100)}%` : "0";
+      k.querySelector(".knop").textContent = `▶ Ga verder vanaf ${tijdTekst(p.t)}`;
+      k.addEventListener("click", () => start(lr, laatste));
+      verderVak.appendChild(k);
+    }
+
+    lijst.innerHTML = "";
+    for (const groep of ROUTES) {
+      const sectie = document.createElement("section");
+      const h = document.createElement("h2");
+      h.textContent = groep.groep;
+      const tegels = document.createElement("div");
+      tegels.className = "tegels";
+      for (const rit of groep.ritten) {
+        const id = videoId(rit.link);
+        if (!id || verwijderd[id]) continue;
+        const b = document.createElement("button");
+        b.className = "tegel";
+        b.dataset.id = id;
+        b.innerHTML = `<div class="foto"><img loading="lazy" alt=""></div><div class="naam"></div><div class="zin"></div>`;
+        const img = b.querySelector("img");
+        // Een plaatje van 120 pixels breed betekent: dit filmpje bestaat niet meer
+        img.onload = () => { if (img.naturalWidth === 120) markeerVerwijderd(id); };
+        img.src = `https://i.ytimg.com/vi/${id}/${rit.beeld || "hqdefault"}.jpg`;
+        if (rit.zoom) img.style.transform = `scale(${rit.zoom})`;
+        if (rit.uitsnede === "onder") img.style.transformOrigin = "50% 100%";
+        if (rit.duur) {
+          const d = document.createElement("div");
+          d.className = "duur"; d.textContent = duurTekst(rit.duur);
+          b.querySelector(".foto").appendChild(d);
+        }
+        const p = v[id], pd = p && (p.duur || (rit.duur || 0) * 60);
+        if (p && pd) {
+          const g = document.createElement("div");
+          g.className = "gedaan"; g.innerHTML = `<div style="width:${Math.min(100, p.t / pd * 100)}%"></div>`;
+          b.querySelector(".foto").appendChild(g);
+          b.querySelector(".duur")?.style.setProperty("bottom", "18px");
+        }
+        b.querySelector(".naam").textContent = rit.naam;
+        b.querySelector(".zin").textContent = rit.zin || "";
+        b.addEventListener("click", () => start(rit, id));
+        tegels.appendChild(b);
+      }
+      sectie.append(h, tegels);
+      lijst.append(sectie);
+    }
+  }
+  tekenLijst();
 
   const speler = document.getElementById("speler");
   const scherm = document.getElementById("scherm");
@@ -220,27 +304,41 @@
     if (!l) return;
     l.classList.toggle("dicht", !!html);
     l.innerHTML = html || "";
-    const k = l.querySelector("button[data-doe]");
-    if (k) k.onclick = () => { if (k.dataset.doe === "start") laag(klein("Daar gaan we!")); speler_yt?.playVideo(); };
+    l.querySelectorAll("button[data-doe]").forEach(k => k.onclick = () => {
+      const doe = k.dataset.doe;
+      if (doe !== "verder") laag(klein("Daar gaan we!"));
+      if (doe === "opnieuw") speler_yt?.seekTo(huidigeRit.start ?? STANDAARD_START, true);
+      speler_yt?.playVideo();
+    });
   }
   const klein = (tekst, knop, doe) =>
     `<div class="kaart klein"><p>${tekst}</p>${knop ? `<button data-doe="${doe}">${knop}</button>` : ""}</div>`;
 
-  function introKaart(rit, duurMin, klaar) {
+  function introKaart(rit, duurMin, klaar, vanaf) {
+    const knoppen = !klaar ? `<button disabled>Even laden…</button>`
+      : vanaf ? `<button data-doe="start">▶ Ga verder vanaf ${tijdTekst(vanaf)}</button><button class="tweede" data-doe="opnieuw">Opnieuw beginnen</button>`
+      : `<button data-doe="start">▶ Start de rit</button>`;
     return `<div class="kaart">
       <h2>${esc(rit.naam)}</h2>
-      <p class="duur">${duurMin ? `Ongeveer ${duurMin} minuten fietsen` : "&nbsp;"}</p>
+      <p class="duur">${duurMin ? (vanaf ? `Nog ${tijdTekst(duurMin * 60 - vanaf)} te gaan` : `Ongeveer ${duurTekst(duurMin)} fietsen`) : "&nbsp;"}</p>
       <p class="info">${esc(rit.info || rit.zin || "")}</p>
-      <button data-doe="start" ${klaar ? "" : "disabled"}>${klaar ? "▶ Start de rit" : "Even laden…"}</button>
+      <div class="knoppen">${knoppen}</div>
     </div>`;
   }
 
+  let huidigId = null, bewaarTimer = null;
+  function bewaarNu() {
+    if (!speler_yt?.getCurrentTime || !huidigId) return;
+    try { bewaarVoortgang(huidigId, speler_yt.getCurrentTime(), speler_yt.getDuration()); } catch (e) {}
+  }
+
   async function start(rit, id) {
-    huidigeRit = rit;
+    huidigeRit = rit; huidigId = id;
+    const vanaf = leesVoortgang()[id]?.t || 0;
     document.getElementById("titel").textContent = rit.naam;
     scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
     document.getElementById("laag").style.setProperty("--foto", `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`);
-    laag(introKaart(rit, null, false));
+    laag(introKaart(rit, rit.duur || null, false, vanaf));
     speler.classList.add("open");
     history.pushState({ speler: true }, "");
     if (window.YT && YT.Player) {
@@ -248,11 +346,11 @@
         videoId: id,
         host: "https://www.youtube-nocookie.com",
         playerVars: { autoplay: 0, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
-                      start: rit.start ?? STANDAARD_START, iv_load_policy: 3, modestbranding: 1 },
+                      start: vanaf || (rit.start ?? STANDAARD_START), iv_load_policy: 3, modestbranding: 1 },
         events: {
           onReady: e => {
             const d = e.target.getDuration?.() || 0;
-            laag(introKaart(rit, d > 120 ? Math.round((d - (rit.start ?? STANDAARD_START)) / 60) : null, true));
+            laag(introKaart(rit, rit.duur || (d > 120 ? Math.round(d / 60) : null), true, vanaf));
           },
           onStateChange: e => status(e.data),
           onError: e => fout(id, e.data),
@@ -267,6 +365,10 @@
 
   function status(s) {
     clearTimeout(klaarTimer);
+    clearInterval(bewaarTimer);
+    if (s === 1) bewaarTimer = setInterval(bewaarNu, 5000);
+    if (s === 2) bewaarNu();
+    if (s === 0 && huidigId) bewaarVoortgang(huidigId, Infinity, 1);   // uitgefietst
     if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
       spoel.hidden = false;
       pauzeKnop.textContent = "❚❚ Pauze"; pauzeKnop.classList.remove("verder");
@@ -327,14 +429,21 @@
   }
 
   function stop() {
-    clearTimeout(klaarTimer);
+    clearTimeout(klaarTimer); clearInterval(bewaarTimer);
+    bewaarNu(); huidigId = null;
     if (volAan()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
     try { speler_yt?.destroy(); } catch (e) {}
     speler_yt = null; spoel.hidden = true;
     scherm.innerHTML = "";
     speler.classList.remove("open");
     wakeLock?.release?.(); wakeLock = null;
+    tekenLijst();
+    window.scrollTo(0, 0);
   }
+
+  // Ook bewaren als de iPad op slot gaat of de app wordt weggeveegd
+  document.addEventListener("visibilitychange", () => { if (document.hidden) bewaarNu(); });
+  window.addEventListener("pagehide", bewaarNu);
 
   document.getElementById("terug").addEventListener("click", () => history.back());
   window.addEventListener("popstate", stop);
