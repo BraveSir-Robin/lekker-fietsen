@@ -34,17 +34,21 @@
 
   #speler { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 10; }
   #speler.open { display: flex; }
-  #speler .balk { display: flex; align-items: center; gap: 16px;
-    padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
-  #terug { font-size: 28px; font-weight: 700; padding: 14px 30px; border-radius: 14px; border: 0;
-    background: #fff; color: #000; }
-  #titel { color: #fff; font-size: 26px; flex: 1; }
-  #youtube { font-size: 18px; color: #bbb; }
+  #speler .balk { display: flex; align-items: center; gap: 12px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  #terug { font-size: 24px; font-weight: 700; padding: 12px 22px; border-radius: 12px; border: 0;
+    background: #fff; color: #000; flex: none; }
+  #titel { color: #fff; font-size: 24px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #scherm { flex: 1; position: relative; }
   #scherm iframe, #scherm #yt { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  #pauze { font-size: 28px; font-weight: 700; padding: 14px 30px; border-radius: 14px; border: 0;
-    background: #2e6b3a; color: #fff; }
-  #pauze.verder { background: #fff; color: #000; }
+  #bediening { display: flex; gap: 6px; flex: none; }
+  #bediening[hidden] { display: none; }
+  #bediening button, #vol { font-size: 20px; font-weight: 700; padding: 12px 12px; border-radius: 12px; border: 0;
+    background: #333; color: #fff; font-family: inherit; min-width: 64px; }
+  #bediening .sp:active { background: #2e6b3a; }
+  #bediening #pauze { background: #2e6b3a; min-width: 130px; font-size: 22px; }
+  #vol { font-size: 26px; flex: none; }
+  #bediening #pauze.verder { background: #fff; color: #000; }
   /* Laag over het filmpje: vangt tikken op en verbergt het laden en de knoppen van YouTube */
   #laag { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; }
   #laag.dicht { background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.7)), #000 var(--foto) center / cover no-repeat; }
@@ -60,12 +64,13 @@
   .kaart.klein { text-align: center; }
   .kaart.klein p { font-size: 30px; margin: 0; }
   .kaart.klein button { margin-top: 20px; }
-  #spoel { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
-    padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
-  #spoel[hidden] { display: none; }
-  #spoel button { font-size: 24px; font-weight: 700; padding: 14px 18px; min-width: 120px; border-radius: 14px;
-    border: 0; background: #333; color: #fff; font-family: inherit; }
-  #spoel button:active { background: #2e6b3a; }
+  @media (max-width: 960px) {
+    #titel { display: none; }
+    #speler .balk { justify-content: space-between; }
+    #bediening button, #vol { font-size: 18px; padding: 10px 8px; min-width: 50px; }
+    #bediening #pauze { min-width: 104px; font-size: 19px; }
+    #terug { font-size: 20px; padding: 10px 14px; }
+  }
   #seintje { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); z-index: 3;
     background: rgba(0,0,0,.75); color: #fff; font-size: 28px; padding: 12px 28px; border-radius: 14px;
     pointer-events: none; transition: opacity .3s; }
@@ -87,18 +92,18 @@
   <div class="balk">
     <button id="terug">◀ Terug</button>
     <div id="titel"></div>
-    <button id="pauze" hidden>❚❚ Pauze</button>
-    <a id="youtube" target="_blank" rel="noopener">Werkt het niet? Open in YouTube</a>
+    <div id="bediening" hidden>
+      <button class="sp" data-sec="-300">« 5m</button>
+      <button class="sp" data-sec="-60">« 1m</button>
+      <button class="sp" data-sec="-10">‹ 10s</button>
+      <button id="pauze">❚❚ Pauze</button>
+      <button class="sp" data-sec="10">10s ›</button>
+      <button class="sp" data-sec="60">1m »</button>
+      <button class="sp" data-sec="300">5m »</button>
+    </div>
+    <button id="vol" title="Volledig scherm" aria-label="Volledig scherm">⛶</button>
   </div>
   <div id="scherm"></div>
-  <div id="spoel" hidden>
-    <button data-sec="-300">« 5 min</button>
-    <button data-sec="-60">« 1 min</button>
-    <button data-sec="-10">‹ 10 sec</button>
-    <button data-sec="10">10 sec ›</button>
-    <button data-sec="60">1 min »</button>
-    <button data-sec="300">5 min »</button>
-  </div>
 </div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
@@ -150,7 +155,7 @@
   const STANDAARD_START = 20;
   let speler_yt = null, klaarTimer = null, seinTimer = null, huidigeRit = null;
   const pauzeKnop = document.getElementById("pauze");
-  const spoel = document.getElementById("spoel");
+  const spoel = document.getElementById("bediening");
 
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
@@ -178,7 +183,6 @@
   async function start(rit, id) {
     huidigeRit = rit;
     document.getElementById("titel").textContent = rit.naam;
-    document.getElementById("youtube").href = `https://www.youtube.com/watch?v=${id}`;
     scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
     document.getElementById("laag").style.setProperty("--foto", `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`);
     laag(introKaart(rit, null, false));
@@ -209,14 +213,14 @@
   function status(s) {
     clearTimeout(klaarTimer);
     if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
-      pauzeKnop.hidden = false; spoel.hidden = false;
+      spoel.hidden = false;
       pauzeKnop.textContent = "❚❚ Pauze"; pauzeKnop.classList.remove("verder");
       if (document.getElementById("laag")?.classList.contains("dicht")) klaarTimer = setTimeout(() => laag(""), 2500);
     } else if (s === 2) {     // gepauzeerd
       pauzeKnop.textContent = "▶ Verder"; pauzeKnop.classList.add("verder");
       laag(klein("Even pauze", "▶ Verder", "verder"));
     } else if (s === 0) {     // afgelopen
-      pauzeKnop.hidden = true; spoel.hidden = true;
+      spoel.hidden = true;
       laag(klein("De rit is klaar. Goed gedaan, Jan!"));
     }
   }
@@ -228,7 +232,7 @@
 
   // Vooruit en terug spoelen
   spoel.addEventListener("click", e => {
-    const k = e.target.closest("button");
+    const k = e.target.closest("button.sp");
     if (!k || !speler_yt?.seekTo) return;
     const sec = Number(k.dataset.sec);
     const duur = speler_yt.getDuration() || Infinity;
@@ -238,6 +242,20 @@
     sein(sec > 0 ? `⏩ ${hoe} vooruit` : `⏪ ${hoe} terug`);
   });
 
+  // Volledig scherm (de hele speler, met de knoppen erbij)
+  const volKnop = document.getElementById("vol");
+  const volAan = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!(speler.requestFullscreen || speler.webkitRequestFullscreen)) volKnop.hidden = true;
+  volKnop.addEventListener("click", () => {
+    try {
+      if (volAan()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else (speler.requestFullscreen || speler.webkitRequestFullscreen).call(speler);
+    } catch (e) {}
+  });
+  const volBijwerken = () => { volKnop.textContent = volAan() ? "✕" : "⛶"; volKnop.title = volAan() ? "Klein scherm" : "Volledig scherm"; };
+  document.addEventListener("fullscreenchange", volBijwerken);
+  document.addEventListener("webkitfullscreenchange", volBijwerken);
+
   function sein(tekst) {
     let el = document.getElementById("seintje");
     if (!el) { el = document.createElement("div"); el.id = "seintje"; scherm.appendChild(el); }
@@ -246,16 +264,18 @@
   }
 
   function fout(id, code) {
-    clearTimeout(klaarTimer); pauzeKnop.hidden = true; spoel.hidden = true;
+    clearTimeout(klaarTimer); spoel.hidden = true;
     // 100 = verwijderd, 101/150/153 = mag niet buiten YouTube afgespeeld worden
     if ([100, 101, 150, 153].includes(code)) markeerKapot(id);
-    scherm.innerHTML = '<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.</div>';
+    scherm.innerHTML = `<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.<br><br>
+      <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" style="color:#bbb;font-size:22px">Of open het in YouTube</a></div>`;
   }
 
   function stop() {
     clearTimeout(klaarTimer);
+    if (volAan()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
     try { speler_yt?.destroy(); } catch (e) {}
-    speler_yt = null; pauzeKnop.hidden = true; spoel.hidden = true;
+    speler_yt = null; spoel.hidden = true;
     scherm.innerHTML = "";
     speler.classList.remove("open");
     wakeLock?.release?.(); wakeLock = null;
