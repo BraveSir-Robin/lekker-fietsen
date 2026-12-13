@@ -74,7 +74,7 @@
     font-size: 19px; font-weight: 700; padding: 5px 12px; border-radius: 10px; }
   .tegel .naam { font-size: 27px; font-weight: 700; padding: 14px 16px 4px; }
   .tegel .zin { font-size: 21px; line-height: 1.3; color: #333; padding: 0 16px 18px; }
-  footer { height: 0; }
+  footer { padding: 0; }
 
   #speler { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 10; }
   #speler.open { display: flex; }
@@ -122,9 +122,36 @@
     #bediening #pauze { min-width: 104px; font-size: 19px; }
     #terug { font-size: 20px; padding: 10px 14px; }
   }
-  #seintje { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); z-index: 3;
+  #seintje { position: absolute; top: 42%; left: 50%; transform: translateX(-50%); z-index: 3;
     background: rgba(0,0,0,.75); color: #fff; font-size: 28px; padding: 12px 28px; border-radius: 14px;
     pointer-events: none; transition: opacity .3s; }
+  /* Voortgang naar het fietsdoel */
+  #speler .balk { position: relative; }
+  #doellijn { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.15); }
+  #doellijn[hidden] { display: none; }
+  #doellijn div { height: 100%; width: 0; background: #4cc26a; transition: width .9s linear; }
+  #doellijn.bonus div { background: #f2b632; }
+  #teller { position: absolute; right: 18px; bottom: 18px; z-index: 3; pointer-events: none;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 24px; font-weight: 800; padding: 8px 18px; border-radius: 999px; }
+  #teller.bonus { background: rgba(242,182,50,.92); color: #3b2a00; }
+  #teller[hidden] { display: none; }
+  #aanmoediging { position: absolute; top: 22px; left: 50%; transform: translate(-50%, -12px); z-index: 3; pointer-events: none;
+    background: rgba(255,255,255,.96); color: #1d1d1d; border-radius: 20px; padding: 16px 30px; text-align: center;
+    box-shadow: 0 6px 24px rgba(0,0,0,.35); width: max-content; max-width: 86%; opacity: 0; transition: opacity .5s, transform .5s; }
+  #aanmoediging.zien { opacity: 1; transform: translate(-50%, 0); }
+  #aanmoediging b { display: block; font-size: 30px; color: #2e6b3a; }
+  #aanmoediging span { display: block; font-size: 24px; margin-top: 2px; }
+  #aanmoediging.feest { border: 4px solid #f2b632; }
+  #aanmoediging.feest b { color: #b07a00; font-size: 34px; }
+  /* Verstopte instellingen */
+  #tandwiel { display: block; margin: 30px auto 24px; background: none; border: 0; color: #aaa; font-size: 22px; padding: 10px 20px; }
+  #instellingen { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
+  #instellingen[hidden] { display: none; }
+  #instellingen .kaart h2 { margin-bottom: 14px; }
+  #instellingen .uitleg { font-size: 22px; margin: 0 0 14px; }
+  #instellingen .keuzes { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+  #instellingen .keuzes button { font-size: 24px; padding: 12px 20px; background: #fff; color: #2e6b3a; border: 3px solid #2e6b3a; }
+  #instellingen .keuzes button.gekozen { background: #2e6b3a; color: #fff; }
   .melding { color: #fff; font-size: 32px; text-align: center; padding: 15vh 32px; line-height: 1.5; }
 </style>
 </head>
@@ -159,7 +186,19 @@
 </header>
 <div id="verder" hidden></div>
 <main id="lijst"></main>
-<footer></footer>
+<footer><button id="tandwiel" aria-label="Instellingen">⚙︎</button></footer>
+<div id="instellingen" hidden>
+  <div class="kaart">
+    <h2>Instellingen</h2>
+    <p class="uitleg">Hoe lang wil Jan per keer fietsen?</p>
+    <div class="keuzes">
+      <button data-doel="600">10 min</button><button data-doel="900">15 min</button>
+      <button data-doel="1200">20 min</button><button data-doel="1800">30 min</button>
+      <button data-doel="heel">Hele rit</button>
+    </div>
+    <button id="instKlaar">Klaar</button>
+  </div>
+</div>
 
 <div id="speler" role="dialog" aria-label="Filmpje">
   <div class="balk">
@@ -176,12 +215,14 @@
     </div>
     <button id="geluid" hidden title="Geluid uit" aria-label="Geluid uit">🔊</button>
     <button id="vol" title="Volledig scherm" aria-label="Volledig scherm">⛶</button>
+    <div id="doellijn" hidden><div></div></div>
   </div>
   <div id="scherm"></div>
 </div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="routes.js"></script>
+<script src="familie.js"></script>
 <script>
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
@@ -254,7 +295,7 @@
   function weekTekst() {
     const w = dezeWeek();
     if (!w.ritten) return "";
-    return `💪 Deze week ${w.ritten} ${w.ritten === 1 ? "rit" : "ritten"} gefietst, samen ${tijdTekst(w.sec)}`;
+    return `💪 Deze week ${w.ritten} keer gefietst, samen ${tijdTekst(w.sec)}`;
   }
 
   function vindRit(id) { for (const g of ROUTES) for (const r of g.ritten) if (videoId(r.link) === id) return r; }
@@ -386,9 +427,10 @@
 
   async function start(rit, id, alsVerrassing) {
     huidigeRit = rit; huidigId = id; ritSec = 0; verrassing = !!alsVerrassing;
+    fietsSec = 0; nogTeLoggen = 0; gemeld = new Set(); doel = leesDoel();
     const vanaf = leesVoortgang()[id]?.t || 0;
     document.getElementById("titel").textContent = rit.naam;
-    scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
+    scherm.innerHTML = '<div id="yt"></div><div id="laag"></div><div id="teller" hidden></div><div id="aanmoediging"></div>';
     document.getElementById("laag").style.setProperty("--foto", `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`);
     laag(introKaart(rit, rit.duur || null, false, vanaf));
     speler.classList.add("open");
@@ -421,8 +463,8 @@
   function status(s) {
     clearTimeout(klaarTimer);
     clearInterval(bewaarTimer);
-    if (s === 1) bewaarTimer = setInterval(() => { bewaarNu(); telGefietst(5); }, 5000);
-    if (s === 2) bewaarNu();
+    if (s === 1) { vorigeTik = Date.now(); bewaarTimer = setInterval(tik, 1000); tellerTonen(); }
+    if (s === 2 || s === 0) { tik(); bewaarNu(); telGefietst(nogTeLoggen); nogTeLoggen = 0; }
     if (s === 0 && huidigId) bewaarVoortgang(huidigId, Infinity, 1);   // uitgefietst
     if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
       spoel.hidden = false;
@@ -434,7 +476,7 @@
     } else if (s === 0) {     // afgelopen
       spoel.hidden = true;
       const w = weekTekst();
-      laag(`<div class="kaart klein"><p>De rit is klaar. Goed gedaan, Jan!</p>${w ? `<p class="week">${w}</p>` : ""}</div>`);
+      laag(`<div class="kaart klein"><p>De rit is klaar. Goed gedaan, Jan!</p><p class="week">${esc(familieZin(FEESTZINNETJES))}</p>${w ? `<p class="week">${w}</p>` : ""}</div>`);
     }
   }
 
@@ -507,8 +549,9 @@
   }
 
   function stop() {
-    clearTimeout(klaarTimer); clearInterval(bewaarTimer);
-    bewaarNu(); huidigId = null;
+    clearTimeout(klaarTimer); clearInterval(bewaarTimer); clearTimeout(aanmTimer);
+    bewaarNu(); telGefietst(nogTeLoggen); nogTeLoggen = 0; huidigId = null;
+    doellijn.hidden = true; doellijn.classList.remove("bonus"); doellijn.firstElementChild.style.width = "0";
     if (volAan()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
     try { speler_yt?.destroy(); } catch (e) {}
     speler_yt = null; spoel.hidden = true; geluidKnop.hidden = true;
@@ -522,6 +565,93 @@
   // Ook bewaren als de iPad op slot gaat of de app wordt weggeveegd
   document.addEventListener("visibilitychange", () => { if (document.hidden) bewaarNu(); });
   window.addEventListener("pagehide", bewaarNu);
+
+  // ---------- Fietsdoel, teller en aanmoedigingen
+  function leesDoel() { let d = null; try { d = localStorage.getItem("doel"); } catch (e) {}
+    return d === "heel" ? null : Number(d) || 900; }           // standaard 15 minuten; null = hele rit
+  let doel = 900, fietsSec = 0, nogTeLoggen = 0, vorigeTik = 0, tikTeller = 0, gemeld = new Set(), aanmTimer = null;
+  const doellijn = document.getElementById("doellijn");
+
+  function kies(lijst) { return lijst[Math.floor(Math.random() * lijst.length)]; }
+  let vorigeZin = "";
+  function familieZin(lijst) {
+    let zin;
+    for (let i = 0; i < 5; i++) {
+      const kk = kies(FAMILIE.kleinkinderen); let kk2 = kk;
+      while (kk2 === kk && FAMILIE.kleinkinderen.length > 1) kk2 = kies(FAMILIE.kleinkinderen);
+      zin = kies(lijst).replace("{vrouw}", FAMILIE.vrouw).replace("{kind}", kies(FAMILIE.kinderen))
+        .replace("{kk2}", kk2).replace("{kk}", kk);
+      if (zin !== vorigeZin) break;
+    }
+    return vorigeZin = zin;
+  }
+  function aanmoedig(kop, zin, feest) {
+    const el = document.getElementById("aanmoediging");
+    if (!el) return;
+    el.innerHTML = `<b>${esc(kop)}</b><span>${esc(zin)}</span>`;
+    el.classList.toggle("feest", !!feest);
+    el.classList.add("zien");
+    clearTimeout(aanmTimer); aanmTimer = setTimeout(() => el.classList.remove("zien"), feest ? 9000 : 6500);
+  }
+  function minTekst(m) { return m === 1 ? "1 minuut" : `${m} minuten`; }
+
+  function tik() {
+    if (!speler_yt || !vorigeTik) return;
+    const nu = Date.now(), d = Math.min(3, (nu - vorigeTik) / 1000);   // max 3 s per tik (iPad in slaap telt niet)
+    vorigeTik = speler_yt.getPlayerState?.() === 1 ? nu : 0;
+    fietsSec += d; nogTeLoggen += d;
+    if (++tikTeller % 5 === 0) { bewaarNu(); telGefietst(nogTeLoggen); nogTeLoggen = 0; }
+    tellerTonen(); mijlpalen();
+  }
+  function tellerTonen() {
+    const t = document.getElementById("teller");
+    if (!t || !speler_yt) return;
+    let tekst, deel, bonus = false;
+    if (doel) {
+      if (fietsSec < doel) { tekst = `🚴 nog ${Math.max(1, Math.ceil((doel - fietsSec) / 60))} min`; deel = fietsSec / doel; }
+      else { const x = Math.floor((fietsSec - doel) / 60); tekst = x ? `⭐ +${x} min extra` : "⭐ Doel gehaald!"; deel = 1; bonus = true; }
+    } else {
+      const duur = speler_yt.getDuration?.() || 0, nu = speler_yt.getCurrentTime?.() || 0;
+      if (!duur) return;
+      tekst = `🚴 nog ${Math.max(1, Math.ceil((duur - nu) / 60))} min`; deel = nu / duur;
+    }
+    t.textContent = tekst; t.hidden = false; t.classList.toggle("bonus", bonus);
+    doellijn.hidden = false; doellijn.classList.toggle("bonus", bonus);
+    doellijn.firstElementChild.style.width = `${Math.min(100, deel * 100)}%`;
+  }
+  function mijlpalen() {
+    const eenmaal = (sleutel, fn) => { if (!gemeld.has(sleutel)) { gemeld.add(sleutel); fn(); } };
+    const blok = Math.floor(fietsSec / 300);                         // elke 5 minuten
+    if (doel) {
+      if (fietsSec >= doel) {
+        eenmaal("doel", () => aanmoedig(`🎉 ${minTekst(Math.round(doel / 60))}! Doel gehaald!`,
+          "Alles wat je nu nog fietst is bonus. " + familieZin(FEESTZINNETJES), true));
+        const extra = Math.floor((fietsSec - doel) / 300);
+        if (extra > 0) eenmaal("x" + extra, () => aanmoedig(`⭐ Al ${minTekst(extra * 5)} extra!`, familieZin(ZINNETJES)));
+      } else if (doel >= 300 && fietsSec >= doel - 60) {
+        eenmaal("bijna", () => aanmoedig("⏱ Nog 1 minuutje!", "Bijna bij je doel, Jan."));
+      } else if (blok > 0 && blok * 300 < doel - 60) {
+        eenmaal("b" + blok, () => aanmoedig(blok === 1 ? "💪 5 minuten gefietst!" : `🚩 Al ${minTekst(blok * 5)}!`, familieZin(ZINNETJES)));
+      }
+    } else {
+      if (blok > 0) eenmaal("b" + blok, () => aanmoedig(blok === 1 ? "💪 5 minuten gefietst!" : `🚩 Al ${minTekst(blok * 5)}!`, familieZin(ZINNETJES)));
+      const duur = speler_yt?.getDuration?.() || 0, nu = speler_yt?.getCurrentTime?.() || 0;
+      if (duur > 300 && duur - nu < 60) eenmaal("bijna", () => aanmoedig("⏱ Nog 1 minuutje!", "Bijna aan het eind van de rit, Jan."));
+    }
+  }
+
+  // Verstopte instellingen (tandwieltje onderaan de pagina)
+  const inst = document.getElementById("instellingen");
+  function instTonen() {
+    const huidig = leesDoel() ? String(leesDoel()) : "heel";
+    inst.querySelectorAll("[data-doel]").forEach(k => k.classList.toggle("gekozen", k.dataset.doel === huidig));
+  }
+  document.getElementById("tandwiel").addEventListener("click", () => { instTonen(); inst.hidden = false; });
+  inst.querySelectorAll("[data-doel]").forEach(k => k.addEventListener("click", () => {
+    try { localStorage.setItem("doel", k.dataset.doel); } catch (e) {}
+    instTonen();
+  }));
+  document.getElementById("instKlaar").addEventListener("click", () => inst.hidden = true);
 
   // Verras me: een willekeurige rit (geen mountainbike, niet dezelfde als net)
   function verras() {
