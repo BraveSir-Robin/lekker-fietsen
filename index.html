@@ -80,7 +80,9 @@
     background: #333; color: #fff; font-family: inherit; min-width: 64px; }
   #bediening .sp:active { background: #2e6b3a; }
   #bediening #pauze { background: #2e6b3a; min-width: 130px; font-size: 22px; }
-  #vol { font-size: 26px; flex: none; }
+  #vol, #geluid { font-size: 26px; flex: none; }
+  #geluid { font-size: 24px; background: #333; color: #fff; border: 0; border-radius: 12px; padding: 10px 12px; min-width: 64px; }
+  #geluid.uit { background: #8a2f2f; }
   #bediening #pauze.verder { background: #fff; color: #000; }
   /* Laag over het filmpje: vangt tikken op en verbergt het laden en de knoppen van YouTube */
   #laag { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; }
@@ -102,7 +104,8 @@
   @media (max-width: 960px) {
     #titel { display: none; }
     #speler .balk { justify-content: space-between; }
-    #bediening button, #vol { font-size: 18px; padding: 10px 8px; min-width: 50px; }
+    #bediening button, #vol, #geluid { font-size: 18px; padding: 10px 8px; min-width: 50px; }
+    #speler .balk { gap: 6px; }
     #bediening #pauze { min-width: 104px; font-size: 19px; }
     #terug { font-size: 20px; padding: 10px 14px; }
   }
@@ -154,6 +157,7 @@
       <button class="sp" data-sec="60">1m »</button>
       <button class="sp" data-sec="300">5m »</button>
     </div>
+    <button id="geluid" hidden title="Geluid uit" aria-label="Geluid uit">🔊</button>
     <button id="vol" title="Volledig scherm" aria-label="Volledig scherm">⛶</button>
   </div>
   <div id="scherm"></div>
@@ -350,6 +354,9 @@
         events: {
           onReady: e => {
             const d = e.target.getDuration?.() || 0;
+            const stil = !!leesStil()[id];
+            stil ? e.target.mute() : e.target.unMute();
+            geluidTonen(stil); geluidKnop.hidden = false;
             laag(introKaart(rit, rit.duur || (d > 120 ? Math.round(d / 60) : null), true, vanaf));
           },
           onStateChange: e => status(e.data),
@@ -399,6 +406,28 @@
     sein(sec > 0 ? `⏩ ${hoe} vooruit` : `⏪ ${hoe} terug`);
   });
 
+  // Geluid aan/uit, per filmpje onthouden
+  const geluidKnop = document.getElementById("geluid");
+  function leesStil() { try { return JSON.parse(localStorage.getItem("stil") || "{}"); } catch (e) { return {}; } }
+  function geluidTonen(uit) {
+    geluidKnop.textContent = uit ? "🔇" : "🔊";
+    geluidKnop.classList.toggle("uit", uit);
+    geluidKnop.title = geluidKnop.ariaLabel = uit ? "Geluid aan" : "Geluid uit";
+  }
+  function geluidZetten(uit) {
+    if (!speler_yt) return;
+    uit ? speler_yt.mute() : speler_yt.unMute();
+    geluidTonen(uit);
+    const st = leesStil();
+    if (uit) st[huidigId] = true; else delete st[huidigId];
+    try { localStorage.setItem("stil", JSON.stringify(st)); } catch (e) {}
+  }
+  geluidKnop.addEventListener("click", () => {
+    const uit = !geluidKnop.classList.contains("uit");
+    geluidZetten(uit);
+    sein(uit ? "🔇 Geluid uit" : "🔊 Geluid aan");
+  });
+
   // Volledig scherm (de hele speler, met de knoppen erbij)
   const volKnop = document.getElementById("vol");
   const volAan = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -433,7 +462,7 @@
     bewaarNu(); huidigId = null;
     if (volAan()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
     try { speler_yt?.destroy(); } catch (e) {}
-    speler_yt = null; spoel.hidden = true;
+    speler_yt = null; spoel.hidden = true; geluidKnop.hidden = true;
     scherm.innerHTML = "";
     speler.classList.remove("open");
     wakeLock?.release?.(); wakeLock = null;
