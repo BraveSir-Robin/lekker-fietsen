@@ -12,10 +12,14 @@
 <link rel="icon" href="icoon.png">
 <link rel="manifest" href="manifest.json">
 <style>
+  /* Nunito: een vriendelijk, rond lettertype (zie lettertype/OFL.txt) */
+  @font-face { font-family: "Nunito"; font-style: normal; font-weight: 400 900; font-display: swap;
+    src: url(lettertype/nunito.woff2) format("woff2"); }
   :root { --groen: #2e6b3a; --tekst: #1d1d1d; --achter: #f4f1ea; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--achter); color: var(--tekst);
-    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+    font-family: "Nunito", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  button { font-family: inherit; }
   header { position: relative; overflow: hidden; min-height: 230px;
     padding: calc(28px + env(safe-area-inset-top)) 32px 70px; display: flex; align-items: center; gap: 24px;
     background: radial-gradient(circle at 88% 28%, #fff4c2 0 44px, rgba(255,240,180,.55) 45px, rgba(255,240,180,0) 110px),
@@ -26,6 +30,13 @@
   .merk { font-size: 20px; font-weight: 700; color: #2e6b3a; margin: 0 0 2px; }
   h1 { font-size: 46px; margin: 0; color: #17324a; }
   header p.vraag { font-size: 26px; margin: 6px 0 0; color: #2b4256; }
+  .acties { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 16px; }
+  #verras { font-size: 24px; font-weight: 800; border: 0; border-radius: 16px; padding: 12px 26px;
+    background: #f2b632; color: #3b2a00; box-shadow: 0 3px 0 #c98f10, 0 4px 12px rgba(0,0,0,.15); cursor: pointer; }
+  #verras:active { transform: translateY(2px); box-shadow: 0 1px 0 #c98f10; }
+  #week { font-size: 20px; font-weight: 700; color: #2e6b3a; background: rgba(255,255,255,.85);
+    padding: 8px 16px; border-radius: 999px; }
+  #week[hidden] { display: none; }
   /* Verder fietsen: kaart bovenaan */
   #verder { padding: 22px 32px 6px; background: #eef5e9; }
   #verder[hidden] { display: none; }
@@ -90,6 +101,8 @@
   #laag:not(.dicht) > * { display: none; }
   .kaart { background: rgba(255,255,255,.95); color: #1d1d1d; border-radius: 24px; padding: 32px 40px;
     max-width: 760px; margin: 24px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .kaart .verrassing { font-size: 22px; font-weight: 800; color: #b07a00; margin: 0 0 4px; }
+  .kaart.klein .week { font-size: 22px; color: #2e6b3a; margin-top: 10px; }
   .kaart h2 { font-size: 38px; margin: 0 0 6px; padding: 0; color: #2e6b3a; }
   .kaart .knoppen { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
   .kaart .duur { font-size: 22px; color: #555; margin: 0 0 16px; }
@@ -138,6 +151,10 @@
     <p class="merk">Trap'n Jan!</p>
     <h1 id="groet">Hallo Jan!</h1>
     <p class="vraag">Waar fietsen we vandaag heen?</p>
+    <div class="acties">
+      <button id="verras">🎲 Verras me!</button>
+      <span id="week" hidden></span>
+    </div>
   </div>
 </header>
 <div id="verder" hidden></div>
@@ -215,13 +232,41 @@
     const u = Math.floor(min / 60), m = min % 60;
     return m ? `${u} uur ${m} min` : `${u} uur`;
   }
+  // ---------- Logboek: hoeveel er per dag gefietst is (voor de aanmoediging)
+  function dagSleutel(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  function leesLog() { try { return JSON.parse(localStorage.getItem("logboek") || "{}"); } catch (e) { return {}; } }
+  let ritSec = 0;                            // gefietste seconden in deze rit
+  function telGefietst(sec) {
+    const log = leesLog(), nu = new Date(), dag = log[dagSleutel(nu)] ||= { sec: 0, ritten: 0 };
+    const voor = ritSec; ritSec += sec; dag.sec += sec;
+    if (voor < 300 && ritSec >= 300) dag.ritten++;     // een rit telt mee na 5 minuten fietsen
+    const grens = dagSleutel(new Date(nu - 60 * 864e5));
+    for (const k in log) if (k < grens) delete log[k];
+    try { localStorage.setItem("logboek", JSON.stringify(log)); } catch (e) {}
+  }
+  function dezeWeek() {                      // week begint op maandag
+    const nu = new Date(), ma = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 6) % 7);
+    const van = dagSleutel(ma), log = leesLog();
+    let ritten = 0, sec = 0;
+    for (const k in log) if (k >= van) { ritten += log[k].ritten; sec += log[k].sec; }
+    return { ritten, sec };
+  }
+  function weekTekst() {
+    const w = dezeWeek();
+    if (!w.ritten) return "";
+    return `💪 Deze week ${w.ritten} ${w.ritten === 1 ? "rit" : "ritten"} gefietst, samen ${tijdTekst(w.sec)}`;
+  }
+
   function vindRit(id) { for (const g of ROUTES) for (const r of g.ritten) if (videoId(r.link) === id) return r; }
 
   const lijst = document.getElementById("lijst");
   const verderVak = document.getElementById("verder");
 
+  const weekVak = document.getElementById("week");
   function tekenLijst() {
     const v = leesVoortgang();
+    weekVak.textContent = weekTekst();
+    weekVak.hidden = !weekVak.textContent;
     let laatste = null; try { laatste = localStorage.getItem("laatste"); } catch (e) {}
 
     // Kaart "Verder fietsen" bovenaan
@@ -310,6 +355,7 @@
     l.innerHTML = html || "";
     l.querySelectorAll("button[data-doe]").forEach(k => k.onclick = () => {
       const doe = k.dataset.doe;
+      if (doe === "anders") { andereVerrassing = true; history.back(); return; }
       if (doe !== "verder") laag(klein("Daar gaan we!"));
       if (doe === "opnieuw") speler_yt?.seekTo(huidigeRit.start ?? STANDAARD_START, true);
       speler_yt?.playVideo();
@@ -322,22 +368,24 @@
     const knoppen = !klaar ? `<button disabled>Even laden…</button>`
       : vanaf ? `<button data-doe="start">▶ Ga verder vanaf ${tijdTekst(vanaf)}</button><button class="tweede" data-doe="opnieuw">Opnieuw beginnen</button>`
       : `<button data-doe="start">▶ Start de rit</button>`;
+    const knoppen2 = verrassing && !vanaf ? knoppen + (klaar ? `<button class="tweede" data-doe="anders">🎲 Iets anders</button>` : "") : knoppen;
     return `<div class="kaart">
+      ${verrassing ? `<p class="verrassing">🎲 Verrassing! Vandaag fiets je hier:</p>` : ""}
       <h2>${esc(rit.naam)}</h2>
       <p class="duur">${duurMin ? (vanaf ? `Nog ${tijdTekst(duurMin * 60 - vanaf)} te gaan` : `Ongeveer ${duurTekst(duurMin)} fietsen`) : "&nbsp;"}</p>
       <p class="info">${esc(rit.info || rit.zin || "")}</p>
-      <div class="knoppen">${knoppen}</div>
+      <div class="knoppen">${knoppen2}</div>
     </div>`;
   }
 
-  let huidigId = null, bewaarTimer = null;
+  let huidigId = null, bewaarTimer = null, verrassing = false, andereVerrassing = false, vorigeVerrassing = null;
   function bewaarNu() {
     if (!speler_yt?.getCurrentTime || !huidigId) return;
     try { bewaarVoortgang(huidigId, speler_yt.getCurrentTime(), speler_yt.getDuration()); } catch (e) {}
   }
 
-  async function start(rit, id) {
-    huidigeRit = rit; huidigId = id;
+  async function start(rit, id, alsVerrassing) {
+    huidigeRit = rit; huidigId = id; ritSec = 0; verrassing = !!alsVerrassing;
     const vanaf = leesVoortgang()[id]?.t || 0;
     document.getElementById("titel").textContent = rit.naam;
     scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
@@ -373,7 +421,7 @@
   function status(s) {
     clearTimeout(klaarTimer);
     clearInterval(bewaarTimer);
-    if (s === 1) bewaarTimer = setInterval(bewaarNu, 5000);
+    if (s === 1) bewaarTimer = setInterval(() => { bewaarNu(); telGefietst(5); }, 5000);
     if (s === 2) bewaarNu();
     if (s === 0 && huidigId) bewaarVoortgang(huidigId, Infinity, 1);   // uitgefietst
     if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
@@ -385,7 +433,8 @@
       laag(klein("Even pauze", "▶ Verder", "verder"));
     } else if (s === 0) {     // afgelopen
       spoel.hidden = true;
-      laag(klein("De rit is klaar. Goed gedaan, Jan!"));
+      const w = weekTekst();
+      laag(`<div class="kaart klein"><p>De rit is klaar. Goed gedaan, Jan!</p>${w ? `<p class="week">${w}</p>` : ""}</div>`);
     }
   }
 
@@ -474,8 +523,29 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) bewaarNu(); });
   window.addEventListener("pagehide", bewaarNu);
 
+  // Verras me: een willekeurige rit (geen mountainbike, niet dezelfde als net)
+  function verras() {
+    let laatste = null; try { laatste = localStorage.getItem("laatste"); } catch (e) {}
+    const keus = [];
+    for (const g of ROUTES) {
+      if (g.verras === false) continue;
+      for (const r of g.ritten) {
+        const id = videoId(r.link);
+        if (id && !verwijderd[id] && id !== vorigeVerrassing && id !== laatste) keus.push([r, id]);
+      }
+    }
+    if (!keus.length) return;
+    const [r, id] = keus[Math.floor(Math.random() * keus.length)];
+    vorigeVerrassing = id;
+    start(r, id, true);
+  }
+  document.getElementById("verras").addEventListener("click", verras);
+
   document.getElementById("terug").addEventListener("click", () => history.back());
-  window.addEventListener("popstate", stop);
+  window.addEventListener("popstate", () => {
+    stop();
+    if (andereVerrassing) { andereVerrassing = false; verras(); }
+  });
 </script>
 </body>
 </html>

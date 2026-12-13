@@ -67,6 +67,7 @@ const ROUTES = [
   },
   {
     groep: "Mountainbike (sneller en hobbelig)",
+    verras: false,   // niet kiezen bij "Verras me!"
     ritten: [
       { naam: "Bossen bij Sibculo", zin: "Door het bos rond Sibculo en Kloosterhaar", link: "https://www.youtube.com/watch?v=KW_DRu-3gXU",
         info: "De groene mountainbikeroute bij Sibculo: ongeveer 28 kilometer door de bossen en het veengebied rond Sibculo en Kloosterhaar.",
