@@ -47,7 +47,7 @@
   #pauze.verder { background: #fff; color: #000; }
   /* Laag over het filmpje: vangt tikken op en verbergt het laden en de knoppen van YouTube */
   #laag { position: absolute; inset: 0; z-index: 2; }
-  #laag.dicht { background: #000 center / cover no-repeat; }
+  #laag.dicht { background: #000 var(--foto) center / cover no-repeat; }
   #laag .tekst { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     background: rgba(0,0,0,.65); color: #fff; font-size: 34px; padding: 24px 40px; border-radius: 20px;
     text-align: center; border: 0; font-family: inherit; }
@@ -70,7 +70,7 @@
   <div class="balk">
     <button id="terug">◀ Terug</button>
     <div id="titel"></div>
-    <button id="pauze" hidden>⏸ Pauze</button>
+    <button id="pauze" hidden>❚❚ Pauze</button>
     <a id="youtube" target="_blank" rel="noopener">Werkt het niet? Open in YouTube</a>
   </div>
   <div id="scherm"></div>
@@ -139,7 +139,7 @@
     document.getElementById("titel").textContent = rit.naam;
     document.getElementById("youtube").href = `https://www.youtube.com/watch?v=${id}`;
     scherm.innerHTML = '<div id="yt"></div><div id="laag"></div>';
-    document.getElementById("laag").style.backgroundImage = `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`;
+    document.getElementById("laag").style.setProperty("--foto", `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`);
     laag("De rit wordt geladen…");
     speler.classList.add("open");
     history.pushState({ speler: true }, "");
@@ -171,7 +171,7 @@
     clearTimeout(klaarTimer);
     if (s === 1) {            // speelt: laag nog even laten staan tot het beeld scherp is
       pauzeKnop.hidden = false;
-      pauzeKnop.textContent = "⏸ Pauze"; pauzeKnop.classList.remove("verder");
+      pauzeKnop.textContent = "❚❚ Pauze"; pauzeKnop.classList.remove("verder");
       klaarTimer = setTimeout(() => laag(""), 2500);
     } else if (s === 2) {     // gepauzeerd
       pauzeKnop.textContent = "▶ Verder"; pauzeKnop.classList.add("verder");
