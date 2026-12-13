@@ -120,6 +120,9 @@
   const scherm = document.getElementById("scherm");
   let wakeLock = null;
 
+  // Veel filmpjes beginnen met een intro (titels, snelle beelden). Die slaan we over.
+  // Per route aan te passen met bijvoorbeeld  start: 45  in routes.js.
+  const STANDAARD_START = 20;
   let speler_yt = null, klaarTimer = null;
   const pauzeKnop = document.getElementById("pauze");
 
@@ -145,6 +148,7 @@
         videoId: id,
         host: "https://www.youtube-nocookie.com",
         playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
+                      start: rit.start ?? STANDAARD_START,
                       iv_load_policy: 3, modestbranding: 1 },
         events: {
           onReady: e => e.target.playVideo(),
@@ -158,7 +162,7 @@
       }, 8000);
     } else {
       scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
-        src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
+        src="https://www.youtube-nocookie.com/embed/${id}?start=${rit.start ?? STANDAARD_START}&autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
     }
     try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
   }

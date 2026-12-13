@@ -3,6 +3,8 @@
 //  Per filmpje: een naam, een korte zin en de YouTube-link.
 //  De foto op de tegel wordt automatisch van YouTube gehaald.
 //  Kies lange, doorlopende ritten gefilmd vanaf de fiets.
+//  Elk filmpje start na 20 seconden (intro overslaan). Anders: zet
+//  bijvoorbeeld  start: 60  erbij (in seconden).
 // ============================================================
 const ROUTES = [
   {
