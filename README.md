@@ -1,4 +1,4 @@
-# Lekker fietsen
+# Trap'n Jan!
 
 Een eenvoudige site voor bij de hometrainer: tik op een route en het fietsfilmpje start op het hele scherm.
 

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fietsen</title>
+<title>Trap'n Jan!</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Fietsen">
+<meta name="apple-mobile-web-app-title" content="Trap'n Jan!">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="apple-touch-icon" href="icoon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icoon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -16,7 +16,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--achter); color: var(--tekst);
     font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
-  header { padding: calc(24px + env(safe-area-inset-top)) 32px 8px; }
+  header { padding: calc(24px + env(safe-area-inset-top)) 32px 8px; display: flex; align-items: center; gap: 24px; }
+  .logo { width: 110px; height: 110px; border-radius: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.2); flex: none; }
   h1 { font-size: 44px; margin: 0; }
   header p { font-size: 24px; margin: 8px 0 0; color: #555; }
   h2 { font-size: 30px; margin: 32px 32px 12px; color: var(--groen); }
@@ -45,8 +46,11 @@
 </head>
 <body>
 <header>
-  <h1>🚲 Waar gaan we vandaag fietsen?</h1>
-  <p>Tik op een plaatje om te beginnen.</p>
+  <img class="logo" src="icoon.png" alt="">
+  <div>
+    <h1>Trap'n Jan!</h1>
+    <p>Waar gaan we vandaag fietsen? Tik op een plaatje.</p>
+  </div>
 </header>
 <main id="lijst"></main>
 <footer></footer>
