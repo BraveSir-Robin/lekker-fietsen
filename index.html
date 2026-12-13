@@ -628,6 +628,11 @@
   function mijlpalen() {
     const eenmaal = (sleutel, fn) => { if (!gemeld.has(sleutel)) { gemeld.add(sleutel); fn(); } };
     const blok = Math.floor(fietsSec / 300);                         // elke 5 minuten
+    if (fietsSec >= 3) eenmaal("start", () => {                      // aanmoediging bij de start
+      const [kop, zin] = kies(STARTZINNETJES);
+      const d = doel ? minTekst(Math.round(doel / 60)) : "De hele rit";
+      aanmoedig(kop, familieZin([zin.replace("{doel}", d)]));
+    });
     if (doel) {
       if (fietsSec >= doel) {
         eenmaal("doel", () => aanmoedig(`🎉 ${minTekst(Math.round(doel / 60))}! Doel gehaald!`,

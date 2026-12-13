@@ -31,3 +31,12 @@ const FEESTZINNETJES = [
   "“Top gedaan, pa!” – {kind}",
   "“Super, opa!” – {kk}",
 ];
+
+// Bij het begin van elke rit, van een kleinkind: [kop, zinnetje].
+// {doel} wordt bijvoorbeeld "15 minuten" (of "de hele rit").
+const STARTZINNETJES = [
+  ["“Zet 'm op, opa!”", "{doel}, je kunt het! – {kk}"],
+  ["“Hup opa, daar ga je!”", "Wij duimen voor je! – {kk} en {kk2}"],
+  ["“Goeie reis, opa!”", "{doel}, dat kun jij best! – {kk}"],
+  ["“Zet 'm op, opa!”", "We zijn trots op je! – {kk} en {kk2}"],
+];
