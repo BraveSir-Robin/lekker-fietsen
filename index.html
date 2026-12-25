@@ -2,6 +2,8 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<!-- YouTube weigert filmpjes (fout 153) als het niet kan zien vanaf welke site ze komen -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trap'n Jan!</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -453,28 +455,46 @@
     speler.classList.add("open");
     history.pushState({ speler: true }, "");
     if (window.YT && YT.Player) {
-      speler_yt = new YT.Player("yt", {
-        videoId: id,
-        host: "https://www.youtube-nocookie.com",
-        playerVars: { autoplay: 0, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
-                      start: vanaf || (rit.start ?? STANDAARD_START), iv_load_policy: 3, modestbranding: 1 },
-        events: {
-          onReady: e => {
-            const d = e.target.getDuration?.() || 0;
-            const stil = !!leesStil()[id];
-            stil ? e.target.mute() : e.target.unMute();
-            geluidTonen(stil); geluidKnop.hidden = false;
-            laag(introKaart(rit, rit.duur || (d > 120 ? Math.round(d / 60) : null), true, vanaf));
-          },
-          onStateChange: e => status(e.data),
-          onError: e => fout(id, e.data),
-        },
-      });
+      maakSpeler(rit, id, vanaf, YT_ADRESSEN[0]);
     } else {
-      scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
+      scherm.innerHTML = `<iframe allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
         src="https://www.youtube-nocookie.com/embed/${id}?start=${rit.start ?? STANDAARD_START}&autoplay=1&playsinline=1&rel=0&modestbranding=1"></iframe>`;
     }
     try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
+  }
+
+  // Lukt het filmpje niet via het eerste adres, dan proberen we het één keer via het tweede.
+  const YT_ADRESSEN = ["https://www.youtube-nocookie.com", "https://www.youtube.com"];
+  function maakSpeler(rit, id, vanaf, adres) {
+    const dezeSpeler = speler_yt = new YT.Player("yt", {
+      videoId: id,
+      host: adres,
+      playerVars: { autoplay: 0, playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1,
+                    start: vanaf || (rit.start ?? STANDAARD_START), iv_load_policy: 3, modestbranding: 1 },
+      events: {
+        onReady: e => {
+          if (speler_yt !== dezeSpeler) return;
+          const d = e.target.getDuration?.() || 0;
+          const stil = !!leesStil()[id];
+          stil ? e.target.mute() : e.target.unMute();
+          geluidTonen(stil); geluidKnop.hidden = false;
+          laag(introKaart(rit, rit.duur || (d > 120 ? Math.round(d / 60) : null), true, vanaf));
+        },
+        onStateChange: e => { if (speler_yt === dezeSpeler) status(e.data); },
+        onError: e => {
+          if (speler_yt !== dezeSpeler) return;
+          if (e.data === 100 || adres !== YT_ADRESSEN[0]) return fout(id, e.data);
+          clearTimeout(klaarTimer); clearInterval(bewaarTimer);
+          spoel.hidden = true; geluidKnop.hidden = true;
+          const verder = leesVoortgang()[id]?.t || vanaf;   // ook als het onderweg misgaat
+          laag(introKaart(rit, rit.duur || null, false, verder));
+          try { dezeSpeler.destroy(); } catch (err) {}
+          document.getElementById("yt")?.remove();
+          document.getElementById("laag").insertAdjacentHTML("beforebegin", '<div id="yt"></div>');
+          maakSpeler(rit, id, verder, YT_ADRESSEN[1]);
+        },
+      },
+    });
   }
 
   function status(s) {
@@ -562,7 +582,8 @@
     // 100 = verwijderd: dan de tegel voortaan verbergen. Andere fouten kunnen tijdelijk zijn.
     if (code === 100) markeerVerwijderd(id);
     scherm.innerHTML = `<div class="melding">Dit filmpje werkt helaas niet.<br>Tik op <b>Terug</b> en kies een andere route.<br><br>
-      <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" style="color:#bbb;font-size:22px">Of open het in YouTube</a></div>`;
+      <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" style="color:#bbb;font-size:22px">Of open het in YouTube</a>
+      <br><small style="color:#888;font-size:16px">Foutcode ${esc(code)}</small></div>`;
   }
 
   function stop() {
